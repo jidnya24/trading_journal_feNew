@@ -9,7 +9,7 @@ interface TradeDetailsModalProps {
 
 const TradeDetailsModal: React.FC<TradeDetailsModalProps> = ({ trade, onClose }) => {
     const [selectedImageIndex, setSelectedImageIndex] = useState<number | null>(null);
-    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+    const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3002';
 
     const openImageViewer = (index: number) => {
         setSelectedImageIndex(index);
