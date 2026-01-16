@@ -23,8 +23,8 @@ export interface CreateTradeDto {
 }
 
 export interface Trade extends CreateTradeDto {
-    id: string;
-    tradeDate: string;
+    id: string;            // UI expects this
+    tradeDate: string;     // Used for filtering & display
     images: string[];
     createdAt: string;
     updatedAt: string;
@@ -49,37 +49,49 @@ class TradeService {
     ): Promise<Trade> {
         const formData = new FormData();
 
-        // Append trade data
         Object.entries(tradeData).forEach(([key, value]) => {
             if (Array.isArray(value)) {
                 value.forEach((item) => formData.append(key, item));
-            } else {
+            } else if (value !== undefined && value !== null) {
                 formData.append(key, String(value));
             }
         });
 
-        // Append images
         images?.forEach((image) => {
             formData.append('images', image);
         });
 
-        const response = await apiClient.post<Trade>('/trades', formData, {
+        const response = await apiClient.post<any>('/trades', formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
 
-        return response.data;
+        return {
+            ...response.data,
+            id: response.data.tradeId,
+            tradeDate: response.data.createdAt,
+        };
     }
 
-    // Get all trades
+    // Get all trades (✅ FIXED)
     async getAllTrades(): Promise<Trade[]> {
-        const response = await apiClient.get<Trade[]>('/trades');
-        return response.data;
+        const response = await apiClient.get<any[]>('/trades');
+
+        return response.data.map((trade) => ({
+            ...trade,
+            id: trade.tradeId,          // ✅ normalize id
+            tradeDate: trade.createdAt, // ✅ normalize date for UI
+        }));
     }
 
     // Get single trade
     async getTradeById(id: string): Promise<Trade> {
-        const response = await apiClient.get<Trade>(`/trades/${id}`);
-        return response.data;
+        const response = await apiClient.get<any>(`/trades/${id}`);
+
+        return {
+            ...response.data,
+            id: response.data.tradeId,
+            tradeDate: response.data.createdAt,
+        };
     }
 
     // Get trade statistics
@@ -111,7 +123,7 @@ class TradeService {
             formData.append('images', image);
         });
 
-        const response = await apiClient.patch<Trade>(
+        const response = await apiClient.patch<any>(
             `/trades/${id}`,
             formData,
             {
@@ -119,7 +131,11 @@ class TradeService {
             }
         );
 
-        return response.data;
+        return {
+            ...response.data,
+            id: response.data.tradeId,
+            tradeDate: response.data.createdAt,
+        };
     }
 
     // Delete trade
@@ -132,25 +148,33 @@ class TradeService {
         startDate: Date,
         endDate: Date
     ): Promise<Trade[]> {
-        const response = await apiClient.get<Trade[]>('/trades', {
+        const response = await apiClient.get<any[]>('/trades', {
             params: {
                 startDate: startDate.toISOString(),
                 endDate: endDate.toISOString(),
             },
         });
 
-        return response.data;
+        return response.data.map((trade) => ({
+            ...trade,
+            id: trade.tradeId,
+            tradeDate: trade.createdAt,
+        }));
     }
 
     // Get trades by profit/loss
     async getTradesByProfitLoss(
         profitOrLoss: 'Profit' | 'Loss'
     ): Promise<Trade[]> {
-        const response = await apiClient.get<Trade[]>('/trades', {
+        const response = await apiClient.get<any[]>('/trades', {
             params: { profitOrLoss },
         });
 
-        return response.data;
+        return response.data.map((trade) => ({
+            ...trade,
+            id: trade.tradeId,
+            tradeDate: trade.createdAt,
+        }));
     }
 }
 
